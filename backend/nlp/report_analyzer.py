@@ -2,7 +2,6 @@ import re
 from io import BytesIO
 from pypdf import PdfReader
 
-# Clinical red-flag symptoms mapped to specialty & urgency weight
 SYMPTOM_LEXICON = {
     "chest pain": {"category": "Cardiopulmonary", "urgency": "HIGH", "weight": 0.25},
     "shortness of breath": {"category": "Cardiopulmonary", "urgency": "HIGH", "weight": 0.25},
@@ -17,37 +16,25 @@ SYMPTOM_LEXICON = {
 }
 
 def extract_text_from_pdf(file_bytes: bytes) -> str:
-    """Extracts plain text from an uploaded PDF medical report."""
-    reader = PdfReader(BytesIO(file_bytes))
-    pages = [page.extract_text() or "" for page in reader.pages]
-    return "\n".join(pages).strip()
+    try:
+        reader = PdfReader(BytesIO(file_bytes))
+        pages = [page.extract_text() or "" for page in reader.pages]
+        return "\n".join(pages).strip()
+    except Exception:
+        return file_bytes.decode("utf-8", errors="ignore").strip()
 
 def extract_biomarkers_from_text(text: str, expected_features: list[str]) -> dict[str, float]:
-    """
-    Scans clinical report text for key-value biomarker readings matching the ML model's feature names.
-    Example matches in report: 'mean radius: 17.99' or 'mean area = 1001.0'
-    """
     extracted = {}
     lower_text = text.lower()
     for feat in expected_features:
-        # Match patterns like "mean radius: 17.99" or "mean_radius = 17.99"
         pattern = rf"{re.escape(feat.lower()).replace('_', '[_ ]')}\s*[:=]\s*([-+]?\d*\.?\d+)"
         match = re.search(pattern, lower_text)
         if match:
             extracted[feat] = float(match.group(1))
     return extracted
 
-def analyze_medical_report(
-    report_text: str,
-    reported_symptoms: list[str],
-    expected_features: list[str]
-) -> dict:
-    """
-    Combines unstructured report text + patient symptoms into structured clinical insights
-    and extracted numeric features for the TensorFlow risk model.
-    """
+def analyze_medical_report(report_text: str, reported_symptoms: list[str], expected_features: list[str]) -> dict:
     combined_text = (report_text + " " + " ".join(reported_symptoms)).lower()
-
     detected_symptoms = []
     symptom_risk_boost = 0.0
 
@@ -67,8 +54,5 @@ def analyze_medical_report(
         "symptom_risk_modifier": round(min(symptom_risk_boost, 0.35), 3),
         "extracted_biomarkers": extracted_features,
         "extracted_count": len(extracted_features),
-        "report_summary": (
-            f"Identified {len(detected_symptoms)} clinical symptom(s) and "
-            f"{len(extracted_features)} quantitative biomarker(s) from report."
-        )
+        "report_summary": f"Identified {len(detected_symptoms)} clinical symptom(s) and {len(extracted_features)} biomarker(s)."
     }

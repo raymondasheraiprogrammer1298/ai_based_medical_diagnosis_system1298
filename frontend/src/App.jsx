@@ -1,12 +1,12 @@
 import CohortAnalyticsTab from "./components/CohortAnalyticsTab";
-﻿import { useState } from "react";
+import { useState } from "react";
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ReferenceLine, ResponsiveContainer, Cell
 } from "recharts";
 import { Activity, FileText, AlertTriangle, CheckCircle, Printer, Upload } from "lucide-react";
 import "./App.css";
 
-const API_BASE = "http://127.0.0.1:62256";
+const API_BASE = "";
 
 const COMMON_SYMPTOMS = [
   "chest pain", "shortness of breath", "palpable lump",
