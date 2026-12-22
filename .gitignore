@@ -1,0 +1,20 @@
+﻿# Python environments & cache
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Local databases & vector stores
+data/
+*.db
+*.sqlite3
+
+# Environment variables & secrets
+.env
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
