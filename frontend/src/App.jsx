@@ -1,11 +1,12 @@
-import { useState } from "react";
+import CohortAnalyticsTab from "./components/CohortAnalyticsTab";
+﻿import { useState } from "react";
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ReferenceLine, ResponsiveContainer, Cell
 } from "recharts";
 import { Activity, FileText, AlertTriangle, CheckCircle, Printer, Upload } from "lucide-react";
 import "./App.css";
 
-const API_BASE = "http://127.0.0.1:8001";
+const API_BASE = "http://127.0.0.1:62256";
 
 const COMMON_SYMPTOMS = [
   "chest pain", "shortness of breath", "palpable lump",
@@ -13,6 +14,9 @@ const COMMON_SYMPTOMS = [
 ];
 
 export default function App() {
+  const [activeTab, setActiveTab] = useState("diagnosis");
+  const [triageHistory, setTriageHistory] = useState([]);
+
   const [patientId, setPatientId] = useState("SGH-PT-2026");
   const [reportText, setReportText] = useState(
     "Clinical Lab Summary: mean radius: 18.4, mean texture: 22.1, mean area: 1050.0. Patient reports progressive fatigue."
@@ -46,11 +50,11 @@ export default function App() {
         method: "POST",
         body: formData,
       });
-      if (!res.ok) throw new Error(`API Error: ${res.status}`);
+      if (!res.ok) throw new Error(`Server error (${res.status})`);
       const data = await res.json();
       setResult(data);
     } catch (err) {
-      setError("Could not reach FastAPI backend on port 8001. Ensure uvicorn is running.");
+      setError(`Connection failed (${err.message}). Verify http://127.0.0.1:62256 is running.`);
     } finally {
       setLoading(false);
     }
@@ -64,6 +68,29 @@ export default function App() {
 
   return (
     <div className="container">
+      <div className="flex gap-2 mb-6">
+        <button
+          type="button"
+          onClick={() => setActiveTab("diagnosis")}
+          className={`px-4 py-2 rounded-lg text-sm font-medium border ${
+            activeTab === "diagnosis" ? "bg-slate-900 text-white" : "bg-white"
+          }`}
+        >
+          Diagnosis
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab("cohort")}
+          className={`px-4 py-2 rounded-lg text-sm font-medium border ${
+            activeTab === "cohort" ? "bg-slate-900 text-white" : "bg-white"
+          }`}
+        >
+          Cohort Analytics ({triageHistory.length})
+        </button>
+      </div>
+      {activeTab === "cohort" && <CohortAnalyticsTab history={triageHistory} />}
+      <div className={activeTab === "cohort" ? "hidden" : "block"}>
+
       <header className="topbar">
         <div className="brand">
           <Activity size={28} color="#0284c7" />
@@ -206,6 +233,7 @@ export default function App() {
           )}
         </div>
       </div>
+          </div>
     </div>
   );
 }
